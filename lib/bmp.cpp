@@ -79,11 +79,11 @@ bool Bmp::load(const std::string& path) {
             std::cerr << "Bmp::load: truncated pixel data\n";
             return false;
         }
-        const uint32_t y = topDown ? fileRow : (h - 1 - fileRow);
+        uint32_t y = topDown ? fileRow : (h - 1 - fileRow);
         for (uint32_t x = 0; x < w; ++x) {
-            const uint8_t b = row[x * 3 + 0];
-            const uint8_t g = row[x * 3 + 1];
-            const uint8_t r = row[x * 3 + 2];
+            uint8_t b = row[x * 3 + 0];
+            uint8_t g = row[x * 3 + 1];
+            uint8_t r = row[x * 3 + 2];
             uint8_t* p = &pixels_[(static_cast<size_t>(y) * w + x) * 3];
             p[0] = r;
             p[1] = g;
@@ -117,14 +117,14 @@ bool Bmp::save(const std::string& path) {
     out.write(reinterpret_cast<const char*>(&ih), sizeof(ih));
     std::vector<uint8_t> row(fileRowBytes, 0);
     for (uint32_t fileRow = 0; fileRow < height_; ++fileRow) {
-        const uint32_t y = height_ - 1 - fileRow;
+        uint32_t y = height_ - 1 - fileRow;
         for (uint32_t x = 0; x < width_; ++x) {
-            const uint8_t* p = &pixels_[(static_cast<size_t>(y) * width_ + x) * 3];
+            uint8_t* p = &pixels_[(static_cast<size_t>(y) * width_ + x) * 3];
             row[x * 3 + 0] = p[2];
             row[x * 3 + 1] = p[1];
             row[x * 3 + 2] = p[0];
         }
-        out.write(reinterpret_cast<const char*>(row.data()), fileRowBytes);
+        out.write(reinterpret_cast<char*>(row.data()), fileRowBytes);
     }
     return static_cast<bool>(out);
 }

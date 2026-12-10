@@ -3,4 +3,4 @@
 
 #include "bmp.hpp"
 
-bool ApplyWatermark(Bmp& base, Bmp& watermark, double alpha = 0.3);
+bool ApplyWatermark(Bmp& base, Bmp& watermark, double alpha = 0.5);

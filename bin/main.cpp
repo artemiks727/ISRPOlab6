@@ -6,7 +6,7 @@
 
 int main(int argc, char** argv) {
     if(argc != 2) {
-        std::cerr << "Использование : <путь к bmp файлу>\n";
+        std::cerr << "Использование : <путь к bmp файлу для применения водяного знака>.\n";
         return 1;
     }
     Bmp original;
@@ -14,13 +14,13 @@ int main(int argc, char** argv) {
 
     std::string original_name = argv[1];
     if (!original.load(original_name)) {
-        std::cerr << "Cannot load original image\n";
+        std::cerr << "Cannot load original image.\n";
         return 1;
     }
 
-    std::string watermark_name = "out.bmp";
+    std::string watermark_name = "out_inverted.bmp";
     if (!mark.load(watermark_name)) {
-        std::cerr << "Cannot load watermark image\n";
+        std::cerr << "Cannot load watermark image: <" << watermark_name << ">.\n";
         return 1;
     }
 
