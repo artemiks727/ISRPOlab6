@@ -4,24 +4,24 @@
 
 #pragma pack(push, 1)
 struct FileHeader {
-    uint16_t bfType;
-    uint32_t bfSize;
-    uint16_t bfReserved1;
-    uint16_t bfReserved2;
-    uint32_t bfOffBits;
+    uint16_t type;
+    uint32_t size;
+    uint16_t reserved1;
+    uint16_t reserved2;
+    uint32_t off_bits;
 };
 struct InfoHeader {
-    uint32_t biSize;
-    int32_t biWidth;
-    int32_t biHeight;
-    uint16_t biPlanes;
-    uint16_t biBitCount;
-    uint32_t biCompression;
-    uint32_t biSizeImage;
-    int32_t biXPelsPerMeter;
-    int32_t biYPelsPerMeter;
-    uint32_t biClrUsed;
-    uint32_t biClrImportant;
+    uint32_t size;
+    int32_t width;
+    int32_t height;
+    uint16_t planes;
+    uint16_t bit_count;
+    uint32_t compression;
+    uint32_t size_image;
+    int32_t xppm;
+    int32_t yppm;
+    uint32_t colors;
+    uint32_t colors_;
 };
 #pragma pack(pop)
 static_assert(sizeof(FileHeader) == 14, "");
@@ -44,34 +44,30 @@ bool Bmp::load(const std::string& path) {
     }
     FileHeader fh{};
     in.read(reinterpret_cast<char*>(&fh), sizeof(fh));
-    if (!in || fh.bfType != 0x4D42) {
+    if (!in || fh.type != 0x4D42) {
         std::cerr << "Bmp::load: not a BMP file\n";
         return false;
     }
     InfoHeader ih{};
     in.read(reinterpret_cast<char*>(&ih), sizeof(ih));
-    if (!in || ih.biSize < 40) {
-        std::cerr << "Bmp::load: invalid info header\n";
+    if (!in || ih.size < 40) {
+        std::cerr << "Неверный заголовок bmp файла\n";
         return false;
     }
-    if (ih.biBitCount != 24 || ih.biCompression != 0) {
-        std::cerr << "Bmp::load: only 24-bit uncompressed BMP supported\n";
+    if (ih.bit_count != 24 || ih.compression != 0) {
+        std::cerr << "Поддерживаются только 24-битные bmp файлы без сжатия\n";
         return false;
     }
-    if (ih.biWidth <= 0 || ih.biHeight == 0) {
-        std::cerr << "Bmp::load: invalid dimensions\n";
-        return false;
-    }
-    const bool topDown = ih.biHeight < 0;
-    const uint32_t w = static_cast<uint32_t>(ih.biWidth);
-    const uint32_t h = static_cast<uint32_t>(topDown ? -ih.biHeight : ih.biHeight);
-    const uint32_t rowBytes = w * 3;
-    const uint32_t padding = (4 - rowBytes % 4) % 4;
-    const uint32_t fileRowBytes = rowBytes + padding;
+    bool topDown = ih.height < 0;
+    uint32_t w = static_cast<uint32_t>(ih.width);
+    uint32_t h = static_cast<uint32_t>(topDown ? -ih.height : ih.height);
+    uint32_t rowBytes = w * 3;
+    uint32_t padding = (4 - rowBytes % 4) % 4;
+    uint32_t fileRowBytes = rowBytes + padding;
     width_ = w;
     height_ = h;
     pixels_.assign(static_cast<size_t>(w) * h * 3, 0);
-    in.seekg(fh.bfOffBits, std::ios::beg);
+    in.seekg(fh.off_bits, std::ios::beg);
     if (!in) {
         std::cerr << "Bmp::load: seek to pixel data failed\n";
         return false;
@@ -97,35 +93,26 @@ bool Bmp::load(const std::string& path) {
     return true;
 }
 bool Bmp::save(const std::string& path) {
-    if (empty()) {
-        std::cerr << "Bmp::save: empty image\n";
-        return false;
-    }
     std::ofstream out(path, std::ios::binary);
-    if (!out) {
-        std::cerr << "Bmp::save: cannot create " << path << "\n";
-        return false;
-    }
-    const uint32_t rowBytes = width_ * 3;
-    const uint32_t padding = (4 - rowBytes % 4) % 4;
-    const uint32_t fileRowBytes = rowBytes + padding;
-    const uint32_t imageSize = fileRowBytes * height_;
-    const uint32_t fileSize =
-        sizeof(FileHeader) + sizeof(InfoHeader) + imageSize;
+    uint32_t rowBytes = width_ * 3;
+    uint32_t padding = (4 - rowBytes % 4) % 4;
+    uint32_t fileRowBytes = rowBytes + padding;
+    uint32_t imageSize = fileRowBytes * height_;
+    uint32_t fileSize = sizeof(FileHeader) + sizeof(InfoHeader) + imageSize;
     FileHeader fh{};
-    fh.bfType = 0x4D42;
-    fh.bfSize = fileSize;
-    fh.bfOffBits = sizeof(FileHeader) + sizeof(InfoHeader);
+    fh.type = 0x4D42;
+    fh.size = fileSize;
+    fh.off_bits = sizeof(FileHeader) + sizeof(InfoHeader);
     InfoHeader ih{};
-    ih.biSize = 40;
-    ih.biWidth = static_cast<int32_t>(width_);
-    ih.biHeight = static_cast<int32_t>(height_);
-    ih.biPlanes = 1;
-    ih.biBitCount = 24;
-    ih.biCompression = 0;
-    ih.biSizeImage = imageSize;
-    ih.biXPelsPerMeter = 2835;
-    ih.biYPelsPerMeter = 2835;
+    ih.size = 40;
+    ih.width = static_cast<int32_t>(width_);
+    ih.height = static_cast<int32_t>(height_);
+    ih.planes = 1;
+    ih.bit_count = 24;
+    ih.compression = 0;
+    ih.size_image = imageSize;
+    ih.xppm = 2835;
+    ih.yppm = 2835;
     out.write(reinterpret_cast<const char*>(&fh), sizeof(fh));
     out.write(reinterpret_cast<const char*>(&ih), sizeof(ih));
     std::vector<uint8_t> row(fileRowBytes, 0);
