@@ -4,11 +4,15 @@
 #include "../lib/bmp.hpp"
 #include "../lib/watermark.hpp"
 
-int main() {
+int main(int argc, char** argv) {
+    if(argc != 2) {
+        std::cerr << "Использование : <путь к bmp файлу>\n";
+        return 1;
+    }
     Bmp original;
     Bmp mark;
 
-    std::string original_name = "ovoshi.bmp";
+    std::string original_name = argv[1];
     if (!original.load(original_name)) {
         std::cerr << "Cannot load original image\n";
         return 1;
